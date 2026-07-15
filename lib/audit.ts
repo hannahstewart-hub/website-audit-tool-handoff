@@ -323,14 +323,30 @@ export async function runAudit(
   const $ = home.$;
 
   // Relevance gate — before scoring, confirm this is actually a homecare site.
-  // Only inspect homepage identifiers (title / meta description / h1), not body
-  // content, so news sites that mention "carer" in passing get refused.
+  // Check two independent signals; either passing is enough:
+  //   (a) homepage identifiers — title / meta description / h1 / any h2 /
+  //       Open-Graph title. What the site says it's about.
+  //   (b) the URL hostname itself — e.g. "radfieldhomecare.co.uk" literally
+  //       contains "homecare", a signal no HTML variation can hide. Catches
+  //       sites where the crawler gets bot-detected or edge-cached HTML that
+  //       doesn't include the usual identity markers.
+  // Body content is deliberately NOT checked so news sites that mention
+  // "carer" in passing (bbc.co.uk) stay refused.
   const homeTitle = ($("title").first().text() || "").toLowerCase();
   const homeDesc = ($('meta[name="description"]').attr("content") || "").toLowerCase();
+  const homeOg = ($('meta[property="og:title"]').attr("content") || "").toLowerCase();
   const homeH1 = ($("h1").first().text() || "").toLowerCase();
-  const identityText = `${homeTitle} ${homeDesc} ${homeH1}`;
+  const homeH2 = ($("h2").first().text() || "").toLowerCase();
+  const identityText = `${homeTitle} ${homeDesc} ${homeOg} ${homeH1} ${homeH2}`;
   const matchedIdentity = HOMECARE_IDENTITY_TERMS.some((t) => identityText.includes(t));
-  if (!matchedIdentity) {
+  let matchedHostname = false;
+  try {
+    const host = new URL(home.url).hostname.toLowerCase();
+    matchedHostname = HOMECARE_IDENTITY_TERMS.some((t) => host.includes(t));
+  } catch {
+    /* home.url should always parse — defensive */
+  }
+  if (!matchedIdentity && !matchedHostname) {
     throw new NotHomecareError();
   }
 
