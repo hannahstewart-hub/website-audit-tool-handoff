@@ -45,6 +45,18 @@ function today() {
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
+// Push an event into GTM's dataLayer. Safe to call before GTM has finished
+// loading — the array exists as soon as the loader script runs (see the GTM
+// snippet in app/layout.tsx). If GA4 is configured in GTM to listen for
+// `audit_failed`, each failure becomes a GA4 event with the URL and reason.
+type DataLayerEvent = Record<string, unknown> & { event: string };
+function pushToDataLayer(payload: DataLayerEvent) {
+  if (typeof window === "undefined") return;
+  const w = window as unknown as { dataLayer?: DataLayerEvent[] };
+  w.dataLayer = w.dataLayer || [];
+  w.dataLayer.push(payload);
+}
+
 /* ============================================================================
    PAGE
    ============================================================================ */
@@ -76,9 +88,32 @@ export default function Page() {
         body: JSON.stringify({ url, checklist }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      if (!res.ok) {
+        // GTM event so failures show up in GA4 alongside the server-side
+        // Vercel log. `reason` matches the FailureReason enum on the server.
+        pushToDataLayer({
+          event: "audit_failed",
+          audit_url: url,
+          audit_reason: (data && data.reason) || "unknown",
+          audit_status: res.status,
+        });
+        throw new Error(data.error || "Something went wrong.");
+      }
       setResult(data);
     } catch (err) {
+      // Client-side network failures (fetch itself throws, e.g. offline) —
+      // the block above already pushed for HTTP-level failures, so only log
+      // here when the throw came from fetch itself (no res). Cheap: check if
+      // dataLayer got the previous push by comparing lengths.
+      if (err instanceof TypeError) {
+        // TypeError from fetch = network failure (DNS, offline, CORS)
+        pushToDataLayer({
+          event: "audit_failed",
+          audit_url: url,
+          audit_reason: "network_error",
+          audit_status: 0,
+        });
+      }
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setStage("hero");
     }
