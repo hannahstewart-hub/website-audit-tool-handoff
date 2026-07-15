@@ -333,6 +333,44 @@ export class BotBlockedError extends Error {
   }
 }
 
+export class EmptyContentError extends Error {
+  constructor() {
+    super("We couldn't read your site's content — the homepage returned very little visible text. This usually means the site relies on JavaScript to render (a single-page app), or was blocked by a security tool we couldn't identify. Ask your web team, or try a different URL.");
+    this.name = "EmptyContentError";
+  }
+}
+
+/**
+ * Catch pages that returned a 200 but have effectively no content we can audit.
+ * Two common causes:
+ *   (a) Bot-protection fell through our fingerprint list — we got a nearly-
+ *       empty page.
+ *   (b) SPA shell — homepage HTML is `<div id="root"></div>` and the real
+ *       content renders client-side (we can't execute JS).
+ * A real homecare homepage has thousands of characters of visible text and
+ * at least a title or an H1. If we see neither, refuse politely rather than
+ * silently score nothing.
+ */
+function looksLikeEmptyOrSpaShell(
+  bodyText: string,
+  title: string,
+  h1: string,
+  html: string,
+): boolean {
+  const textLen = bodyText.trim().length;
+  const hasIdentifiers = title.trim().length > 0 || h1.trim().length > 0;
+  // Very little text and no identifiers → almost certainly not real content.
+  if (textLen < 400 && !hasIdentifiers) return true;
+  // Very little text at all → suspicious even if a title exists (title could
+  // be a stub like "Loading..."). Real homecare homepages are 2k+ chars.
+  if (textLen < 200) return true;
+  // Script-heavy shell: many <script> tags with almost no visible body text
+  // is the classic React/Vue/Angular SPA signature.
+  const scriptCount = (html.match(/<script[\s>]/gi) || []).length;
+  if (textLen < 600 && scriptCount >= 6) return true;
+  return false;
+}
+
 // Fingerprints for the most common bot-protection "challenge" pages. When we
 // see one of these instead of real HTML, findings would be garbage — refuse
 // with a clear message instead of scoring the challenge page.
@@ -342,11 +380,28 @@ function looksLikeBotChallenge(html: string, title: string): boolean {
   if (t.includes("attention required")) return true;   // Cloudflare "Ray ID" page
   if (t.includes("checking your browser")) return true;
   if (t.includes("access denied")) return true;
+  if (t.includes("you have been blocked")) return true;
+  if (t.includes("please verify")) return true;
   const h = html.toLowerCase();
+  // Cloudflare
   if (h.includes("cf-browser-verification")) return true;
   if (h.includes("cf-challenge-running")) return true;
   if (h.includes('id="cf-wrapper"')) return true;
-  if (h.includes("_incap_ses_") || h.includes("incapsula")) return true; // Imperva
+  if (h.includes("challenges.cloudflare.com")) return true; // Turnstile
+  // Imperva / Incapsula
+  if (h.includes("_incap_ses_") || h.includes("incapsula")) return true;
+  // Akamai Bot Manager
+  if (h.includes("_abck=") || h.includes("ak-challenge")) return true;
+  if (h.includes("/_akam/") || h.includes("akamai bot manager")) return true;
+  // DataDome
+  if (h.includes("dd-challenge") || h.includes("datadome")) return true;
+  if (h.includes("captcha-delivery.com")) return true;
+  // PerimeterX / HUMAN
+  if (h.includes("_pxhd") || h.includes("perimeterx")) return true;
+  if (h.includes("client.perimeterx.net") || h.includes("captcha.px-cloud.net")) return true;
+  // AWS WAF captcha
+  if (h.includes("captcha.awswaf") || h.includes('title>aws waf')) return true;
+  // Generic
   if (h.includes("enable javascript and cookies to continue")) return true;
   return false;
 }
@@ -367,6 +422,15 @@ export async function runAudit(
   const homepageTitleForCheck = ($("title").first().text() || "").trim();
   if (looksLikeBotChallenge(home.html, homepageTitleForCheck)) {
     throw new BotBlockedError();
+  }
+
+  // Empty-content / SPA-shell gate — catches pages with too little visible
+  // text to audit meaningfully (silent bot-protection we didn't fingerprint,
+  // React/Vue apps rendered client-side, broken pages). Better to refuse
+  // than score nothing.
+  const homepageH1ForCheck = ($("h1").first().text() || "").trim();
+  if (looksLikeEmptyOrSpaShell(home.text, homepageTitleForCheck, homepageH1ForCheck, home.html)) {
+    throw new EmptyContentError();
   }
 
   // Relevance gate — before scoring, confirm this is actually a homecare site.

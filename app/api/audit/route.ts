@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { runAudit, Checklist, NotHomecareError, BotBlockedError } from "@/lib/audit";
+import {
+  runAudit,
+  Checklist,
+  NotHomecareError,
+  BotBlockedError,
+  EmptyContentError,
+} from "@/lib/audit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +42,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: err.message }, { status: 422 });
     }
     if (err instanceof BotBlockedError) {
+      return NextResponse.json({ error: err.message }, { status: 422 });
+    }
+    if (err instanceof EmptyContentError) {
       return NextResponse.json({ error: err.message }, { status: 422 });
     }
     const msg = err instanceof Error ? err.message : "Unknown error";
