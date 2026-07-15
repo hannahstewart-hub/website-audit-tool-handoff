@@ -46,8 +46,17 @@ export type AuditResult = {
   signals: Record<string, string | number | boolean | null>;
 };
 
+// Present as a real browser so Cloudflare/Imperva/etc. don't serve us a
+// "Just a moment..." challenge page. Our previous polite "BirdieWebsiteAudit"
+// UA was getting our (Vercel-hosted) crawler blocked by common bot-protection
+// services, and we ended up auditing the challenge page's content instead of
+// the real site. Chrome UA + normal Accept headers looks the same as any
+// visitor's first request.
 const UA =
-  "Mozilla/5.0 (compatible; BirdieWebsiteAudit/1.0; +https://birdie.care)";
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
+const ACCEPT_LANGUAGE = "en-GB,en;q=0.9";
+const ACCEPT =
+  "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8";
 
 const MAX_PAGES = 10;
 const CONCURRENCY = 3;
@@ -162,7 +171,11 @@ async function fetchOne(url: string): Promise<{
   try {
     const res = await fetch(url, {
       redirect: "follow",
-      headers: { "User-Agent": UA, Accept: "text/html,*/*" },
+      headers: {
+        "User-Agent": UA,
+        Accept: ACCEPT,
+        "Accept-Language": ACCEPT_LANGUAGE,
+      },
       signal: controller.signal,
     });
     const ct = res.headers.get("content-type") || "";
@@ -313,6 +326,31 @@ export class NotHomecareError extends Error {
   }
 }
 
+export class BotBlockedError extends Error {
+  constructor() {
+    super("This site is protected by a security tool (like Cloudflare) that blocked our audit crawler, so we can't read its content. Ask your web team to allowlist Birdie's audit crawler, or try again later.");
+    this.name = "BotBlockedError";
+  }
+}
+
+// Fingerprints for the most common bot-protection "challenge" pages. When we
+// see one of these instead of real HTML, findings would be garbage — refuse
+// with a clear message instead of scoring the challenge page.
+function looksLikeBotChallenge(html: string, title: string): boolean {
+  const t = title.trim().toLowerCase();
+  if (t === "just a moment..." || t === "just a moment") return true;
+  if (t.includes("attention required")) return true;   // Cloudflare "Ray ID" page
+  if (t.includes("checking your browser")) return true;
+  if (t.includes("access denied")) return true;
+  const h = html.toLowerCase();
+  if (h.includes("cf-browser-verification")) return true;
+  if (h.includes("cf-challenge-running")) return true;
+  if (h.includes('id="cf-wrapper"')) return true;
+  if (h.includes("_incap_ses_") || h.includes("incapsula")) return true; // Imperva
+  if (h.includes("enable javascript and cookies to continue")) return true;
+  return false;
+}
+
 export async function runAudit(
   inputUrl: string,
   checklist: Checklist
@@ -321,6 +359,15 @@ export async function runAudit(
   const pages = await crawlSite(startUrl);
   const home = pages[0];
   const $ = home.$;
+
+  // Bot-challenge gate — if the homepage we got back is a Cloudflare/Imperva
+  // "Just a moment..." challenge instead of real HTML, refuse with a specific
+  // error. Otherwise every finding would be based on the challenge page's
+  // (blank) content and the whole report would be wrong.
+  const homepageTitleForCheck = ($("title").first().text() || "").trim();
+  if (looksLikeBotChallenge(home.html, homepageTitleForCheck)) {
+    throw new BotBlockedError();
+  }
 
   // Relevance gate — before scoring, confirm this is actually a homecare site.
   // Check two independent signals; either passing is enough:
