@@ -25,13 +25,34 @@ export type CategoryReport = {
   findings: Finding[];
 };
 
+// Each self-assessment question has three answers. "unsure" is the default
+// and means "let the crawl decide": it never counts as the owner saying no,
+// so the report never claims "you told us" when they skipped a question.
+export type Answer = "yes" | "no" | "unsure";
+
 export type Checklist = {
-  hasPrivatePage: boolean;
-  pricingVisible: boolean;
-  recentPrivateTestimonials: boolean;
-  clearCtaAboveFold: boolean;
-  publishesCoverageAreas: boolean;
+  hasPrivatePage: Answer;
+  pricingVisible: Answer;
+  recentPrivateTestimonials: Answer;
+  clearCtaAboveFold: Answer;
+  publishesCoverageAreas: Answer;
 };
+
+export const CHECKLIST_KEYS: (keyof Checklist)[] = [
+  "hasPrivatePage",
+  "pricingVisible",
+  "recentPrivateTestimonials",
+  "clearCtaAboveFold",
+  "publishesCoverageAreas",
+];
+
+// Accepts the new string answers and the old boolean shape (true = yes,
+// false = unsure, since an unticked box never meant a confirmed no).
+export function parseAnswer(v: unknown): Answer {
+  if (v === "yes" || v === true) return "yes";
+  if (v === "no") return "no";
+  return "unsure";
+}
 
 export type AuditResult = {
   url: string;
@@ -521,7 +542,7 @@ export async function runAudit(
   // --- Private-pay readiness ---
   const privateFindings: Finding[] = [];
   privateFindings.push(
-    checklist.hasPrivatePage || privateSpecificPages.length > 0
+    checklist.hasPrivatePage === "yes" || privateSpecificPages.length > 0
       ? {
           id: "pp-page",
           label: "Dedicated private-client page",
@@ -559,19 +580,21 @@ export async function runAudit(
         }
   );
   privateFindings.push(
-    checklist.pricingVisible && mentionsPricing
+    checklist.pricingVisible === "yes" && mentionsPricing
       ? {
           id: "pp-price",
           label: "Pricing signal visible",
           status: "green",
           detail: `Pricing or 'from £…' detected on ${pagesWithPricing.length} page${pagesWithPricing.length === 1 ? "" : "s"}.`,
         }
-      : mentionsPricing || checklist.pricingVisible
+      : mentionsPricing || checklist.pricingVisible === "yes"
       ? {
           id: "pp-price",
           label: "Pricing signal visible",
           status: "amber",
-          detail: "Partial: pricing mentioned somewhere but not clearly anchored.",
+          detail: mentionsPricing
+            ? "Partial: pricing mentioned somewhere but not clearly anchored."
+            : "You told us prices are shown, but we couldn't find them on the pages we crawled.",
           fix: "Show a 'from £X / hour' figure on the private-client page. Private families screen for this first.",
           easyWin: true,
           howTo: "Edit the text on your private-care or services page. Add one line like 'Our homecare starts from £X per hour'. You don't need to give an exact price; a 'from' figure is enough to stop families clicking away.",
@@ -688,7 +711,7 @@ export async function runAudit(
         }
   );
   trustFindings.push(
-    checklist.recentPrivateTestimonials
+    checklist.recentPrivateTestimonials === "yes"
       ? {
           id: "tr-testimonials",
           label: "Recent private-client testimonials",
@@ -700,7 +723,10 @@ export async function runAudit(
           id: "tr-testimonials",
           label: "Recent private-client testimonials",
           status: "amber",
-          detail: "Testimonials exist but you told us they aren't recent/private.",
+          detail:
+            checklist.recentPrivateTestimonials === "no"
+              ? "Testimonials exist but you told us they aren't recent/private."
+              : "We found reviews or testimonials. Check they're recent and from private families.",
           fix: "Refresh with 3-5 quotes from families you've worked with in the last 12 months.",
           howTo: "Email or call 3-5 families you've supported privately in the last year. Ask if they'd share a short quote about their experience. Once you have them, add them to your website as a simple quote block; your CMS will have a testimonial or quote element you can drop in.",
         }
@@ -792,7 +818,7 @@ export async function runAudit(
         }
   );
   clarityFindings.push(
-    checklist.clearCtaAboveFold
+    checklist.clearCtaAboveFold === "yes"
       ? {
           id: "cl-cta",
           label: "Clear primary CTA above the fold",
@@ -802,8 +828,13 @@ export async function runAudit(
       : {
           id: "cl-cta",
           label: "Clear primary CTA above the fold",
-          status: "red",
-          detail: "You told us there isn't one.",
+          // We can't see what shows without scrolling, so an unsure answer is
+          // amber (worth checking), not red (confirmed missing).
+          status: checklist.clearCtaAboveFold === "no" ? "red" : "amber",
+          detail:
+            checklist.clearCtaAboveFold === "no"
+              ? "You told us there isn't one."
+              : "We can't check what shows before scrolling. Worth a look on your phone.",
           fix: "One primary action: 'Book a free care call' beats 'Contact us'. Keep it above the fold on mobile too.",
           howTo: "On your homepage, add a button above the fold (the part visible without scrolling). Label it something like 'Book a free care call' or 'Talk to us today'. In most CMS platforms you can add a button block and link it to your contact page or phone number. Check it works on mobile too.",
         }
@@ -893,7 +924,7 @@ export async function runAudit(
         }
   );
   contactFindings.push(
-    checklist.publishesCoverageAreas || hasPostcode
+    checklist.publishesCoverageAreas === "yes" || hasPostcode
       ? {
           id: "co-area",
           label: "Coverage area visible",

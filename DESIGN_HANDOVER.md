@@ -83,7 +83,7 @@ Both loaded from Google Fonts.
 - Cal mascot image (right, desktop only)
 - White card containing:
   - URL text input + orange "Run my audit" button
-  - 5 yes/no checklist questions (checkbox items with label + help text)
+  - 5 checklist questions, each with label + help text and a Yes / No / Not sure control (`.bk-seg`). "Not sure" is the default and lets the crawl decide; only an explicit "No" is reported back as "You told us…"
   - Shimmer loading bar
   - Error message (red-50 bg)
 
@@ -112,8 +112,12 @@ Four sub-sections stacked:
 - 6 category mini-cards in a 2-col (mobile) / 3-col (tablet) / 6-col (desktop) grid
   - Each card: category name (white/60) + score number in **RAG colour** (no dot)
 
-#### 4b. Category cards (white, `print-category-card`)
-Six cards, one per audit category:
+#### 4b. Fix these first (white card, `.bk-fixfirst`)
+- The top 3 findings that carry a fix: red before amber, then the weakest category, then quick wins
+- Each links down to its category card (`#cat-<key>`)
+
+#### 4c. Category cards (white, `print-category-card`)
+Six cards, one per audit category, sorted weakest score first (the list below is the default order in `lib/audit.ts`):
 1. Private-pay readiness
 2. Services & specialisms
 3. Trust & credibility
@@ -132,14 +136,14 @@ Each card contains:
   - **"DEV NEEDED"** tag — `rounded border border-orange/40 text-orange text-[10px] uppercase tracking-wider` — shown when a fix needs a developer
   - Collapsible **"How to do this"** section (blue-tinted box, toggled by text button) — hidden on print
 
-#### 4c. Next step / CTA (navy, `print-category-card`)
+#### 4d. Next step / CTA (navy, `print-category-card`)
 - Identifies the lowest-scoring non-green category
 - "Start with [category name]"
 - Two cards side by side:
   - "Fix it yourself" — grey description
   - "See how Birdie helps" — mint background, links to `https://www.birdie.care/private-pay-hub`
 
-#### 4d. PDF download prompt (white card, screen only)
+#### 4e. PDF download prompt (white card, screen only)
 - "Save this report" + "Download as PDF" navy button → `window.print()`
 
 ### 5. Footer (persistent)

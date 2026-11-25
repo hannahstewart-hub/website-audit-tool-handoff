@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   runAudit,
   Checklist,
+  CHECKLIST_KEYS,
+  parseAnswer,
   NotHomecareError,
   BotBlockedError,
   EmptyContentError,
@@ -55,7 +57,7 @@ function fail(
 }
 
 export async function POST(req: NextRequest) {
-  let body: { url?: string; checklist?: Checklist };
+  let body: { url?: string; checklist?: Record<string, unknown> };
   try {
     body = await req.json();
   } catch {
@@ -70,13 +72,10 @@ export async function POST(req: NextRequest) {
     return fail(req, url, "url_too_long", "URL too long.", 400);
   }
 
-  const checklist: Checklist = {
-    hasPrivatePage: !!body.checklist?.hasPrivatePage,
-    pricingVisible: !!body.checklist?.pricingVisible,
-    recentPrivateTestimonials: !!body.checklist?.recentPrivateTestimonials,
-    clearCtaAboveFold: !!body.checklist?.clearCtaAboveFold,
-    publishesCoverageAreas: !!body.checklist?.publishesCoverageAreas,
-  };
+  const raw = (body.checklist || {}) as Record<string, unknown>;
+  const checklist = Object.fromEntries(
+    CHECKLIST_KEYS.map((k) => [k, parseAnswer(raw[k])]),
+  ) as Checklist;
 
   try {
     const result = await runAudit(url, checklist);

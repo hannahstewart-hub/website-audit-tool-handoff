@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { AuditResult, CategoryReport, Checklist, Finding, Rag } from "@/lib/audit";
+import type { Answer, AuditResult, CategoryReport, Checklist, Finding, Rag } from "@/lib/audit";
 
 const NAVY = "#00264D";
 const TEAL = "#54BDB8";
@@ -17,6 +17,12 @@ const CHECKLIST_QUESTIONS: { key: keyof Checklist; label: string; help: string }
   { key: "recentPrivateTestimonials", label: "Do you show real reviews or testimonials from families?", help: "Social proof is the single biggest driver of enquiries." },
   { key: "clearCtaAboveFold", label: "Is there an obvious way to enquire on every page?", help: "Phone number, form or chat, visible without scrolling." },
   { key: "publishesCoverageAreas", label: "Have you published the towns or postcodes you cover?", help: "Families search for care in their area. Listing your coverage helps them, and helps local SEO." },
+];
+
+const ANSWER_OPTIONS: { value: Answer; label: string }[] = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+  { value: "unsure", label: "Not sure" },
 ];
 
 function ragFromScore(score: number): Rag {
@@ -61,12 +67,14 @@ function pushToDataLayer(payload: DataLayerEvent) {
    PAGE
    ============================================================================ */
 export default function Page() {
+  // "unsure" by default: a skipped question lets the crawl decide rather
+  // than counting as a no.
   const defaultChecklist: Checklist = {
-    hasPrivatePage: false,
-    pricingVisible: false,
-    recentPrivateTestimonials: false,
-    clearCtaAboveFold: false,
-    publishesCoverageAreas: false,
+    hasPrivatePage: "unsure",
+    pricingVisible: "unsure",
+    recentPrivateTestimonials: "unsure",
+    clearCtaAboveFold: "unsure",
+    publishesCoverageAreas: "unsure",
   };
   const [stage, setStage] = useState<Stage>("hero");
   const [url, setUrl] = useState("");
@@ -442,22 +450,34 @@ function Hero({
               {error}
             </div>
           )}
-          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--birdie-navy-75)", margin: "22px 0 4px" }}>
-            Answer 5 quick questions
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--birdie-navy-75)", margin: "22px 0 2px" }}>
+            5 quick questions
+          </div>
+          <div style={{ fontSize: 12.5, color: "var(--birdie-navy-50)", marginBottom: 4 }}>
+            Leave any you're not sure about and we'll go by what we find on your site.
           </div>
           {CHECKLIST_QUESTIONS.map((q) => {
-            const on = checklist[q.key];
+            const value = checklist[q.key];
             return (
-              <div
-                key={q.key}
-                className="bk-check"
-                data-on={on ? "1" : "0"}
-                onClick={() => setChecklist({ ...checklist, [q.key]: !on })}
-              >
-                <span className="bk-check__box"><Icon name="check" size={14} stroke={3} /></span>
-                <div>
-                  <div className="bk-check__label">{q.label}</div>
+              <div key={q.key} className="bk-q">
+                <div className="bk-q__text">
+                  <div className="bk-check__label" id={`q-${q.key}`}>{q.label}</div>
                   <div className="bk-check__help">{q.help}</div>
+                </div>
+                <div className="bk-seg" role="radiogroup" aria-labelledby={`q-${q.key}`}>
+                  {ANSWER_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={value === o.value}
+                      className="bk-seg__opt"
+                      data-on={value === o.value ? "1" : "0"}
+                      onClick={() => setChecklist({ ...checklist, [q.key]: o.value })}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             );
@@ -1148,7 +1168,61 @@ function NextStep({ result }: { result: AuditResult }) {
   );
 }
 
-function Report({ result, onBack }: { result: AuditResult; onBack: () => void }) {
+// Rank every finding that carries a fix: confirmed problems (red) before
+// partial ones (amber), then the weaker category first, then quick wins
+// first. The top three open the report so the most useful advice is seen
+// before the scroll, not at the bottom.
+type RankedFix = { finding: Finding; cat: CategoryReport };
+function topFixes(categories: CategoryReport[], n = 3): RankedFix[] {
+  const sev = (r: Rag) => (r === "red" ? 0 : r === "amber" ? 1 : 2);
+  return categories
+    .flatMap((cat) => cat.findings.filter((f) => f.fix).map((finding) => ({ finding, cat })))
+    .sort(
+      (a, b) =>
+        sev(a.finding.status) - sev(b.finding.status) ||
+        a.cat.score - b.cat.score ||
+        Number(!!b.finding.easyWin) - Number(!!a.finding.easyWin),
+    )
+    .slice(0, n);
+}
+
+function FixFirst({ fixes }: { fixes: RankedFix[] }) {
+  if (fixes.length === 0) return null;
+  return (
+    <div className="bk-card" style={{ padding: 26 }}>
+      <div className="bk-cat__name">Fix these first</div>
+      <div className="bk-cat__blurb" style={{ maxWidth: "none" }}>
+        The {fixes.length === 1 ? "change" : `${fixes.length} changes`} most likely to win you more private enquiries.
+      </div>
+      <ol className="bk-fixfirst">
+        {fixes.map(({ finding, cat }, i) => (
+          <li key={finding.id} className="bk-fixfirst__item">
+            <span className="bk-fixfirst__num">{i + 1}</span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="bk-finding__top">
+                <span className="bk-finding__label">{finding.label}</span>
+                {finding.easyWin && <span className="bk-tag bk-tag--win">Quick win</span>}
+                {finding.techHelp && <span className="bk-tag bk-tag--dev">Dev needed</span>}
+              </div>
+              <div className="bk-finding__detail">{finding.fix}</div>
+              <a className="bk-fixfirst__link" href={`#cat-${cat.key}`} data-no-print>
+                See it in {cat.name.toLowerCase()} <Icon name="arrow-right" size={13} stroke={2} />
+              </a>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Report({ result: raw, onBack }: { result: AuditResult; onBack: () => void }) {
+  // Weakest category first, everywhere on the report.
+  const result = useMemo(
+    () => ({ ...raw, categories: [...raw.categories].sort((a, b) => a.score - b.score) }),
+    [raw],
+  );
+  const fixes = useMemo(() => topFixes(result.categories), [result]);
   return (
     <div className="bk audit-app stage-in" style={{ minHeight: "100vh", background: "var(--audit-bg)" }}>
       <div data-no-print>
@@ -1177,8 +1251,11 @@ function Report({ result, onBack }: { result: AuditResult; onBack: () => void })
           gap: 16,
         }}
       >
+        <div className="report-card">
+          <FixFirst fixes={fixes} />
+        </div>
         {result.categories.map((c) => (
-          <div key={c.key} className="report-card">
+          <div key={c.key} id={`cat-${c.key}`} className="report-card" style={{ scrollMarginTop: 16 }}>
             <CategoryCardView cat={c} />
           </div>
         ))}
