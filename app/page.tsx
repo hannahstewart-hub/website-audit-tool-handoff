@@ -3,11 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Answer, AuditResult, CategoryReport, Checklist, Finding, Rag } from "@/lib/audit";
 
+// Brand v10, website rules. Values live in app/globals.css; these two are the
+// only ones the inline styles need by name.
 const NAVY = "#00264D";
-const TEAL = "#54BDB8";
-const MINT = "#A6FAE8";
-const ORANGE = "#F09600";
-const RED = "#EF4444";
+const NAVY_75 = "#405E7A";
 
 type Stage = "hero" | "loading" | "gate" | "report";
 
@@ -30,18 +29,9 @@ function ragFromScore(score: number): Rag {
   if (score >= 45) return "amber";
   return "red";
 }
-function ragInfo(score: number) {
-  if (score >= 75) return { key: "green" as const, label: "On track", color: TEAL, navyColor: MINT, soft: "rgba(84,189,184,0.16)" };
-  if (score >= 45) return { key: "amber" as const, label: "Needs work", color: ORANGE, navyColor: "#F4B03F", soft: "rgba(240,150,0,0.13)" };
-  return { key: "red" as const, label: "Urgent", color: RED, navyColor: "#FF7A7A", soft: "rgba(239,68,68,0.11)" };
-}
+const RAG_LABEL: Record<Rag, string> = { green: "On track", amber: "Needs work", red: "Urgent" };
 function findingRag(f: Finding): Rag {
   return f.status;
-}
-function ragColor(r: Rag) {
-  if (r === "green") return TEAL;
-  if (r === "amber") return ORANGE;
-  return RED;
 }
 function normUrl(u: string) {
   return (u || "").replace(/^https?:\/\//, "").replace(/\/$/, "") || "your-website.co.uk";
@@ -174,16 +164,18 @@ function Header({ right }: { right?: React.ReactNode }) {
     <div
       data-no-print
       style={{
-        background: NAVY,
-        padding: "15px 5vw",
+        background: "#fff",
+        borderBottom: "1px solid var(--birdie-rule)",
+        padding: "18px 5vw",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: 16,
       }}
     >
-      <img src="/logo-birdie-white.png" alt="Birdie" style={{ height: 23, display: "block" }} />
+      <img src="/birdie-logo-navy.svg" alt="Birdie" style={{ height: 30, width: "auto", display: "block" }} />
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-        <span className="hide-sm" style={{ color: "rgba(255,255,255,0.62)", fontSize: 13, fontWeight: 500 }}>
+        <span className="hide-sm" style={{ color: NAVY_75, fontSize: 13, fontWeight: 500 }}>
           Free website audit for homecare agencies
         </span>
         {right}
@@ -191,13 +183,15 @@ function Header({ right }: { right?: React.ReactNode }) {
     </div>
   );
 }
+// The page's one Navy block.
 function Footer() {
   return (
     <div
       data-no-print
+      className="on-dark"
       style={{
         background: NAVY,
-        padding: "22px 5vw",
+        padding: "26px 5vw",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -205,50 +199,31 @@ function Footer() {
         gap: 12,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <img src="/logo-birdie-white.png" alt="Birdie" style={{ height: 20, display: "block" }} />
-        <span style={{ color: "rgba(255,255,255,0.5)", fontSize: 12, whiteSpace: "nowrap" }}>© 2026 Birdie Care Ltd</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <img src="/birdie-logo-white.svg" alt="Birdie" style={{ height: 30, width: "auto", display: "block" }} />
+        <span style={{ color: "#fff", fontSize: 12.5, whiteSpace: "nowrap" }}>© 2026 Birdie Care Ltd</span>
       </div>
       <div style={{ display: "flex", gap: 22 }}>
-        <a href="#" style={{ color: "rgba(255,255,255,0.7)", fontSize: 12.5, textDecoration: "none" }}>Privacy</a>
-        <a href="https://www.birdie.care" style={{ color: "rgba(255,255,255,0.7)", fontSize: 12.5, textDecoration: "none" }}>birdie.care</a>
+        <a href="#" style={{ fontSize: 13, textUnderlineOffset: 3 }}>Privacy</a>
+        <a href="https://www.birdie.care" style={{ fontSize: 13, textUnderlineOffset: 3 }}>birdie.care</a>
       </div>
     </div>
   );
 }
 
 /* ============================================================================
-   Icons (outlined, 1.75 stroke)
+   Icons. Working glyphs only: 2px line, round ends, in the colour of the
+   text beside them.
    ============================================================================ */
 const PATHS: Record<string, string[]> = {
   check: ["M20 6 9 17l-5-5"],
   "chevron-down": ["m6 9 6 6 6-6"],
-  globe: [
-    "M12 12m-10 0a10 10 0 1 0 20 0a10 10 0 1 0-20 0",
-    "M2 12h20",
-    "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
-  ],
-  lock: [
-    "M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z",
-    "M8 11V7a4 4 0 0 1 8 0v4",
-  ],
-  "arrow-right": ["M5 12h14", "m12 5 7 7-7 7"],
-  download: ["M12 3v12", "m7 10 5 5 5-5", "M5 21h14"],
-  bulb: ["M9 18h6", "M10 22h4", "M12 2a7 7 0 0 0-4 12.6c.7.5 1 1.3 1 2.4h6c0-1.1.3-1.9 1-2.4A7 7 0 0 0 12 2z"],
-  flag: ["M4 21V4", "M4 4h11l-1.5 4L15 12H4"],
-  spark: ["M12 3v18", "M3 12h18", "m6 6 12 12", "m18 6-12 12"],
-  pound: ["M16 7a4 4 0 0 0-8 0c0 5-1.5 6-3 7h11", "M7 14h6"],
-  grid: ["M4 4h7v7H4z", "M13 4h7v7h-7z", "M4 13h7v7H4z", "M13 13h7v7h-7z"],
-  shield: ["M12 3 5 6v6c0 4 3 6.5 7 8 4-1.5 7-4 7-8V6z", "m9 12 2 2 4-4"],
-  chat: ["M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"],
-  phone: ["M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"],
-  smartphone: ["M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z", "M11 19h2"],
 };
 
 function Icon({
   name,
   size = 24,
-  stroke = 1.75,
+  stroke = 2,
   color = "currentColor",
 }: {
   name: string;
@@ -276,69 +251,46 @@ function Icon({
   );
 }
 
-const CATEGORY_ICONS: Record<string, string> = {
-  "private-pay": "pound",
-  services: "grid",
-  trust: "shield",
-  clarity: "chat",
-  contact: "phone",
-  mobile: "smartphone",
-};
-function iconForCategory(name: string) {
-  const lower = name.toLowerCase();
-  if (lower.includes("private")) return "pound";
-  if (lower.includes("service")) return "grid";
-  if (lower.includes("trust")) return "shield";
-  if (lower.includes("clarity") || lower.includes("messag")) return "chat";
-  if (lower.includes("contact")) return "phone";
-  if (lower.includes("mobile") || lower.includes("speed")) return "smartphone";
-  return "grid";
-}
-
 /* ============================================================================
    Score visualisations
    ============================================================================ */
-function ScoreMeter({ score, onDark = false, width = 280 }: { score: number; onDark?: boolean; width?: number }) {
-  const r = ragInfo(score);
-  const pct = Math.max(0, Math.min(100, score));
-  const col = onDark ? r.navyColor : r.color;
+// A status is a word in its semantic colour: no pill behind it, no dot in front.
+function Status({ rag }: { rag: Rag }) {
   return (
-    <div className="bk-meter" style={{ width }}>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 12 }}>
-        <span style={{ fontFamily: "var(--font-hero)", fontWeight: 700, fontSize: 40, lineHeight: 1, color: col }}>{score}</span>
-        <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", color: onDark ? "rgba(255,255,255,0.6)" : "#7F92A6" }}>
-          / 100 · {r.label}
+    <span className="bk-status" data-rag={rag}>
+      {RAG_LABEL[rag]}
+    </span>
+  );
+}
+// One purple bar on a Stone track. The two white marks are the thresholds
+// (45 and 75) and the labels underneath sit in their own bands.
+function ScoreMeter({ score, width = 280 }: { score: number; width?: number | string }) {
+  const pct = Math.max(0, Math.min(100, score));
+  return (
+    <div className="bk-meter" style={{ width, maxWidth: "100%" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 14 }}>
+        <span className="bk-meter__figure">{score}</span>
+        <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", color: NAVY_75 }}>/ 100</span>
+        <span style={{ marginLeft: 6 }}>
+          <Status rag={ragFromScore(score)} />
         </span>
       </div>
-      <div className="bk-meter__rail">
-        <div className="bk-meter__track">
-          <div className="bk-meter__seg" style={{ width: "45%", background: onDark ? "#FF7A7A" : RED }} />
-          <div className="bk-meter__seg" style={{ width: "30%", background: ORANGE }} />
-          <div className="bk-meter__seg" style={{ width: "25%", background: onDark ? MINT : TEAL }} />
-        </div>
-        <div className="bk-meter__pin" style={{ left: `${pct}%`, background: onDark ? "#fff" : NAVY }} />
+      <div className="bk-meter__track" role="img" aria-label={`Score ${score} out of 100`}>
+        <div className="bk-meter__fill" style={{ width: `${pct}%` }} />
+        <div className="bk-meter__mark" style={{ left: "45%" }} />
+        <div className="bk-meter__mark" style={{ left: "75%" }} />
       </div>
-      <div className="bk-meter__labels" style={{ color: onDark ? "rgba(255,255,255,0.5)" : undefined }}>
-        <span>Urgent</span>
-        <span>Needs work</span>
-        <span>On track</span>
+      <div className="bk-meter__labels">
+        <span style={{ width: "45%" }}>Urgent</span>
+        <span style={{ width: "30%" }}>Needs work</span>
+        <span style={{ width: "25%" }}>On track</span>
       </div>
     </div>
   );
 }
-function StatusPill({ score, onDark = false }: { score: number; onDark?: boolean }) {
-  const r = ragInfo(score);
-  const c = onDark ? r.navyColor : r.color;
-  return (
-    <span className="bk-status-pill" style={{ background: onDark ? "rgba(255,255,255,0.1)" : r.soft, color: onDark ? c : r.color }}>
-      <span className="bk-dot" style={{ width: 8, height: 8, background: c }} />
-      {r.label}
-    </span>
-  );
-}
 
 /* ============================================================================
-   1 · HERO (variant B: centred, light)
+   1 · HERO: White, with the form in a White card on a Stone block
    ============================================================================ */
 function Hero({
   url,
@@ -369,25 +321,18 @@ function Hero({
     setTouched(false);
   }, [url]);
   return (
-    <div className="bk stage-in" style={{ minHeight: "100vh", background: "var(--audit-bg)" }}>
+    <div className="bk stage-in" style={{ minHeight: "100vh", background: "#fff", display: "flex", flexDirection: "column" }}>
       <Header />
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "48px 24px 64px", textAlign: "center" }}>
-        <img
-          src="/cal-flying-above.png"
-          alt=""
-          className="bk-bob"
-          style={{ width: 104, display: "block", margin: "0 auto 14px" }}
-        />
-        <div className="bk-eyebrow bk-eyebrow--teal" style={{ marginBottom: 14 }}>
+      <div style={{ width: "100%", maxWidth: 768, margin: "0 auto", padding: "56px 24px 44px" }}>
+        <div className="bk-label-caps" style={{ marginBottom: 16 }}>
           For UK homecare agency owners
         </div>
-        {/* (Eyebrow renders in sentence case — Birdie brand rule, no uppercase.) */}
         <h1
           style={{
-            fontSize: "clamp(34px, 6vw, 48px)",
-            lineHeight: 1.1,
-            letterSpacing: "-0.02em",
-            margin: "0 0 14px",
+            fontSize: "clamp(40px, 7.4vw, 64px)",
+            lineHeight: 0.98,
+            letterSpacing: "-0.025em",
+            margin: "0 0 20px",
             fontWeight: 700,
           }}
         >
@@ -395,67 +340,53 @@ function Hero({
         </h1>
         <p
           style={{
-            fontSize: "clamp(20px, 2.6vw, 24px)",
-            lineHeight: 1.25,
+            fontSize: "clamp(19px, 2.6vw, 22px)",
+            lineHeight: 1.3,
             letterSpacing: "-0.01em",
-            margin: "0 0 16px",
-            fontWeight: 500,
-            color: "var(--birdie-navy)",
+            margin: "0 0 12px",
+            fontWeight: 600,
+            color: NAVY,
             fontFamily: "var(--font-hero)",
           }}
         >
-          Is your website <span style={{ color: ORANGE }}>actually winning</span> private clients?
+          Is your website actually winning private clients?
         </p>
-        <p
-          style={{
-            fontSize: 17,
-            lineHeight: 1.55,
-            color: "var(--birdie-navy-75)",
-            maxWidth: 520,
-            margin: "0 auto 28px",
-          }}
-        >
+        <p style={{ fontSize: 17, lineHeight: 1.6, color: NAVY, maxWidth: 540, margin: 0 }}>
           A free 60-second audit of the 6 things self-funding families look for, with a clear list of what to fix first.
         </p>
-        <div className="bk-card" style={{ padding: 28, textAlign: "left" }}>
-          <label className="bk-label">Your website address</label>
-          <div className="bk-field-wrap">
-            <span className="bk-globe"><Icon name="globe" size={18} stroke={1.6} /></span>
-            <input
-              className="bk-field"
-              style={{ paddingLeft: 42 }}
-              value={url}
-              spellCheck={false}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="oakwoodhomecare.co.uk"
-            />
-          </div>
+      </div>
+      <div className="bk-stone hero-stone" style={{ flex: 1 }}>
+        <div className="bk-card bk-perch-host" style={{ maxWidth: 720, margin: "0 auto", padding: 28 }}>
+          {/* Cal, once on the page: the approved felt cut-out "Perching, looking
+              down", mirrored so he looks into the form, as in the email kit. */}
+          <img src="/cal-felt-perching-looking-down.png" alt="" className="bk-perch" />
+          <label className="bk-label" htmlFor="audit-url">Your website address</label>
+          <input
+            id="audit-url"
+            className="bk-field"
+            data-err={touched && !valid ? "1" : "0"}
+            value={url}
+            spellCheck={false}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="oakwoodhomecare.co.uk"
+          />
           {touched && !valid && (
-            <div style={{ color: RED, fontSize: 12.5, marginTop: 7 }}>
+            <div className="bk-error" style={{ marginTop: 7 }}>
               {isEmpty ? "Please enter your website address." : "Please enter a valid website address."}
             </div>
           )}
           {error && (
-            <div
-              style={{
-                background: "rgba(239,68,68,0.08)",
-                color: RED,
-                border: "1px solid rgba(239,68,68,0.25)",
-                padding: "10px 14px",
-                borderRadius: 10,
-                fontSize: 13,
-                marginTop: 10,
-              }}
-            >
+            <div className="bk-error" role="alert" style={{ marginTop: 10 }}>
               {error}
             </div>
           )}
-          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--birdie-navy-75)", margin: "22px 0 2px" }}>
+          <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3, color: NAVY, margin: "26px 0 3px" }}>
             5 quick questions
           </div>
-          <div style={{ fontSize: 12.5, color: "var(--birdie-navy-50)", marginBottom: 4 }}>
+          <div className="bk-helper" style={{ marginBottom: 12 }}>
             Leave any you're not sure about and we'll go by what we find on your site.
           </div>
+          <div className="bk-ledger">
           {CHECKLIST_QUESTIONS.map((q) => {
             const value = checklist[q.key];
             return (
@@ -482,9 +413,10 @@ function Hero({
               </div>
             );
           })}
+          </div>
           <button
-            className="bk-btn bk-btn--orange bk-btn--lg bk-btn--block"
-            style={{ marginTop: 20 }}
+            className="bk-btn bk-btn--cta bk-btn--block"
+            style={{ marginTop: 12 }}
             onClick={() => {
               setTouched(true);
               if (valid) onRun();
@@ -492,17 +424,18 @@ function Hero({
           >
             Run my audit
           </button>
-          <div style={{ textAlign: "center", fontSize: 12.5, color: "var(--birdie-navy-50)", marginTop: 12 }}>
+          <div className="bk-helper" style={{ marginTop: 14 }}>
             No code. Instant results. No card needed.
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }
 
 /* ============================================================================
-   2 · LOADING (variant B: navy, progress ring + signal checklist)
+   2 · LOADING: White, progress ring + signal checklist on ledger lines
    ============================================================================ */
 function Loading({ url, ready, onDone }: { url: string; ready: boolean; onDone: () => void }) {
   const [pct, setPct] = useState(0);
@@ -537,42 +470,31 @@ function Loading({ url, ready, onDone }: { url: string; ready: boolean; onDone: 
   return (
     <div
       className="bk stage-in"
-      style={{ minHeight: "100vh", background: NAVY, display: "grid", placeItems: "center", padding: 40 }}
+      style={{ minHeight: "100vh", background: "#fff", display: "grid", placeItems: "center", padding: "40px 24px" }}
     >
-      <div style={{ textAlign: "center", width: "min(480px, 90vw)" }}>
+      <div style={{ textAlign: "center", width: "min(480px, 100%)" }}>
         <div
           className="bk-ring"
           style={{
             width: 132,
             height: 132,
             margin: "0 auto",
-            background: `conic-gradient(${MINT} ${pct * 3.6}deg, rgba(255,255,255,0.12) 0)`,
-            transition: "background .15s linear",
+            background: `conic-gradient(var(--birdie-flock-purple) ${pct * 3.6}deg, var(--birdie-stone-200) 0)`,
           }}
         >
-          <div className="bk-ring__hole" style={{ width: 104, height: 104, background: NAVY }}>
-            <div style={{ fontFamily: "var(--font-hero)", fontWeight: 700, fontSize: 30, color: "#fff", lineHeight: 1 }}>
+          <div className="bk-ring__hole" style={{ width: 108, height: 108, background: "#fff" }}>
+            <div className="bk-scorebadge" style={{ fontSize: 30 }}>
               {Math.round(pct)}%
             </div>
           </div>
         </div>
-        <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 21, color: "#fff", marginTop: 22 }}>
+        <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 21, lineHeight: 1.3, color: NAVY, marginTop: 22 }}>
           {pct < 100 ? `Crawling page ${page} of ${PAGES}` : "Building your report"}
         </div>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "rgba(255,255,255,0.6)", marginTop: 4 }}>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, lineHeight: 1.4, color: NAVY_75, marginTop: 4 }}>
           {normUrl(url)}
         </div>
-        <div
-          className="bk-card"
-          style={{
-            background: "rgba(255,255,255,0.06)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            boxShadow: "none",
-            padding: "8px 22px",
-            marginTop: 26,
-            textAlign: "left",
-          }}
-        >
+        <div className="bk-ledger" style={{ marginTop: 26, textAlign: "left", borderBottom: "2px solid var(--birdie-stone-200)" }}>
           {signals.map((s, i) => {
             const ok = i < done;
             return (
@@ -581,30 +503,15 @@ function Loading({ url, ready, onDone }: { url: string; ready: boolean; onDone: 
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 11,
-                  padding: "11px 0",
-                  borderTop: i ? "1px solid rgba(255,255,255,0.08)" : "none",
-                  fontSize: 14,
-                  color: ok ? "#fff" : "rgba(255,255,255,0.55)",
+                  gap: 12,
+                  padding: "12px 0",
+                  fontSize: 15,
+                  lineHeight: 1.3,
+                  fontWeight: ok ? 500 : 400,
+                  color: ok ? NAVY : NAVY_75,
                 }}
               >
-                {ok ? (
-                  <span
-                    style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: 9,
-                      background: MINT,
-                      display: "grid",
-                      placeItems: "center",
-                      flex: "0 0 auto",
-                    }}
-                  >
-                    <Icon name="check" size={12} stroke={3} color={NAVY} />
-                  </span>
-                ) : (
-                  <span className="bk-tick" style={{ borderColor: "rgba(255,255,255,0.25)", borderTopColor: MINT }} />
-                )}
+                {ok ? <Icon name="check" size={16} /> : <span className="bk-tick" />}
                 {s}
               </div>
             );
@@ -616,7 +523,7 @@ function Loading({ url, ready, onDone }: { url: string; ready: boolean; onDone: 
 }
 
 /* ============================================================================
-   3 · LEAD GATE (variant B: split, value-led)
+   3 · LEAD GATE: a Stone block; the score and the form are White cells
    ============================================================================ */
 function NativeField({
   label,
@@ -639,16 +546,18 @@ function NativeField({
     <div>
       <label className="bk-label">
         {label}
-        {required && <span style={{ color: ORANGE, marginLeft: 2 }}>*</span>}
+        {required && <span className="bk-req">*</span>}
+        <input
+          className="bk-field"
+          type={type}
+          placeholder={ph}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          data-err={err ? "1" : "0"}
+          aria-invalid={err || undefined}
+          style={{ marginTop: 6, fontWeight: 400 }}
+        />
       </label>
-      <input
-        className="bk-field"
-        type={type}
-        placeholder={ph}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        style={err ? { borderColor: RED, boxShadow: "0 0 0 3px rgba(239,68,68,0.12)" } : undefined}
-      />
     </div>
   );
 }
@@ -687,10 +596,10 @@ function LeadGate({
     [result],
   );
 
-  const inside: [string, string, string][] = [
-    ["flag", "Your weakest category", `Right now that is ${weakest.name.toLowerCase()}.`],
-    ["spark", `${fixCount} specific ${fixCount === 1 ? "fix" : "fixes"}`, "Ranked by impact, tagged quick win or dev needed."],
-    ["download", "A shareable PDF", "Hand it straight to your web person."],
+  const inside: [string, string][] = [
+    ["Your weakest category", `Right now that is ${weakest.name.toLowerCase()}.`],
+    [`${fixCount} specific ${fixCount === 1 ? "fix" : "fixes"}`, "Ranked by impact, tagged quick win or dev needed."],
+    ["A shareable PDF", "Hand it straight to your web person."],
   ];
 
   const [f, setF] = useState({ first: "", last: "", email: "", title: "", agency: "", crs: "" });
@@ -763,55 +672,36 @@ function LeadGate({
   }
 
   return (
-    <div className="bk stage-in" style={{ minHeight: "100vh", background: "var(--audit-bg)" }}>
+    <div className="bk bk-stone stage-in" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <Header
         right={
-          <button
-            className="bk-btn bk-btn--ghost"
-            style={{ color: "rgba(255,255,255,0.8)" }}
-            onClick={onBack}
-          >
-            ← Start over
+          <button className="bk-btn bk-btn--text" onClick={onBack}>
+            Start over
           </button>
         }
       />
-      <div className="gate-grid" style={{ maxWidth: 1024, margin: "0 auto", padding: "48px 5vw 56px", alignItems: "center" }}>
+      <div className="gate-grid" style={{ width: "100%", maxWidth: 1024, margin: "0 auto", padding: "56px 5vw 64px", alignItems: "start", flex: 1 }}>
         <div>
-          <div className="bk-card" style={{ padding: "22px 26px", marginBottom: 22 }}>
-            <ScoreMeter score={result.overallScore} width={320} />
-          </div>
-          <h2 style={{ fontSize: 30, fontWeight: 700, margin: "0 0 12px", letterSpacing: "-0.01em", lineHeight: 1.1 }}>
+          <h2 style={{ fontSize: "clamp(30px, 4.4vw, 38px)", margin: "0 0 14px", letterSpacing: "-0.02em", lineHeight: 1.07 }}>
             Your report is ready
           </h2>
-          <p style={{ fontSize: 15, color: "var(--birdie-navy-75)", lineHeight: 1.55, margin: "0 0 22px" }}>
-            We audited <b style={{ color: NAVY }}>{normUrl(result.url)}</b> across 6 categories. Here's what's in the full report:
+          <p style={{ fontSize: 16, color: NAVY, lineHeight: 1.6, margin: "0 0 24px", maxWidth: 460 }}>
+            We audited <b style={{ fontWeight: 600 }}>{normUrl(result.url)}</b> across 6 categories. Here's what's in the full report:
           </p>
-          {inside.map(([ic, t, d]) => (
-            <div key={t} style={{ display: "flex", gap: 13, marginBottom: 15 }}>
-              <span
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 11,
-                  background: "#fff",
-                  boxShadow: "var(--shadow-xs)",
-                  display: "grid",
-                  placeItems: "center",
-                  flex: "0 0 auto",
-                }}
-              >
-                <Icon name={ic} size={19} color={NAVY} stroke={1.8} />
-              </span>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: 14.5 }}>{t}</div>
-                <div style={{ fontSize: 13, color: "var(--birdie-navy-75)", marginTop: 2, lineHeight: 1.45 }}>{d}</div>
-              </div>
+          <div className="bk-card" style={{ padding: "26px 26px 10px" }}>
+            <ScoreMeter score={result.overallScore} width="100%" />
+            <div className="bk-ledger" style={{ marginTop: 22 }}>
+              {inside.map(([t, d]) => (
+                <div key={t} style={{ padding: "14px 0" }}>
+                  <div style={{ fontWeight: 600, fontSize: 15, lineHeight: 1.3 }}>{t}</div>
+                  <div className="bk-helper" style={{ marginTop: 2 }}>{d}</div>
+                </div>
+              ))}
             </div>
-          ))}
-          <img src="/cal-tilt-right.png" alt="" style={{ width: 92, display: "block", marginTop: 8 }} />
+          </div>
         </div>
         <div className="bk-card" style={{ padding: 28 }}>
-          <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 18, marginBottom: 16 }}>
+          <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 20, lineHeight: 1.3, letterSpacing: "-0.01em", marginBottom: 18 }}>
             Unlock your full report
           </div>
           {/* Native form. Fields styled with .bk-field; submission POSTs to
@@ -848,7 +738,7 @@ function LeadGate({
           <div
             className="bk-check"
             data-on={consent ? "1" : "0"}
-            style={{ cursor: "pointer", padding: "12px 0", borderTop: "1px solid var(--border-soft)" }}
+            style={{ padding: "14px 0 4px", borderTop: "2px solid var(--birdie-stone-200)" }}
             onClick={() => setConsent((c) => !c)}
             role="checkbox"
             aria-checked={consent}
@@ -861,108 +751,86 @@ function LeadGate({
             }}
           >
             <span className="bk-check__box"><Icon name="check" size={14} stroke={3} /></span>
-            <div className="bk-check__label" style={{ fontWeight: 500, fontSize: 13, lineHeight: 1.45 }}>
+            <div className="bk-check__label" style={{ fontWeight: 400, fontSize: 13, lineHeight: 1.5 }}>
               I agree to allow Birdie to store and process my personal data so they can contact me about my audit results and Birdie products.
             </div>
           </div>
           {touched && !consent && (
-            <div style={{ color: RED, fontSize: 12.5, marginTop: 4 }}>Please tick the consent box to continue.</div>
+            <div className="bk-error" style={{ marginTop: 6 }}>Please tick the consent box to continue.</div>
           )}
           {err && (
-            <div style={{ color: RED, fontSize: 13, marginTop: 10, marginBottom: 4 }} role="alert">{err}</div>
+            <div className="bk-error" style={{ marginTop: 10, marginBottom: 4 }} role="alert">{err}</div>
           )}
           <button
-            className="bk-btn bk-btn--orange bk-btn--lg bk-btn--block"
+            className="bk-btn bk-btn--cta bk-btn--block"
             disabled={submitting}
             onClick={submit}
-            style={{ marginTop: 14 }}
+            style={{ marginTop: 16 }}
           >
             {submitting ? "Sending…" : "Show me my results"}
           </button>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 6,
-              fontSize: 12.5,
-              color: "var(--birdie-navy-50)",
-              marginTop: 14,
-            }}
-          >
-            <Icon name="lock" size={13} stroke={1.8} /> We won't spam you. Unsubscribe any time.
+          <div className="bk-helper" style={{ marginTop: 14 }}>
+            We won't spam you. Unsubscribe any time.
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }
 
 /* ============================================================================
-   4 · REPORT (variant A: stacked, RAG-meter header)
+   4 · REPORT: White page. Score header, a Stone block for the top fixes,
+   category cards, and the one purple block for the next step.
    ============================================================================ */
 function MeterHeader({ result }: { result: AuditResult }) {
   const PAGES = result.pagesCrawled || 8;
   return (
-    <div className="audit-navy" style={{ background: NAVY, padding: "40px 5vw 30px" }}>
+    <div className="audit-head" style={{ background: "#fff", padding: "48px 5vw 8px" }}>
       <div style={{ maxWidth: 1024, margin: "0 auto" }}>
-        <div className="mh-row" style={{ display: "flex", gap: 32, alignItems: "center" }}>
-          <div
-            style={{
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              borderRadius: 14,
-              padding: "22px 26px",
-              width: 360,
-              flex: "0 0 auto",
-            }}
-          >
-            <ScoreMeter score={result.overallScore} onDark width={308} />
+        <div className="mh-row" style={{ display: "flex", gap: 40, alignItems: "center" }}>
+          <div className="bk-panel" style={{ padding: "26px 28px", width: 372, flex: "0 0 auto" }}>
+            <ScoreMeter score={result.overallScore} width="100%" />
           </div>
-          <div style={{ flex: 1, minWidth: 280 }}>
-            <StatusPill score={result.overallScore} onDark />
+          <div style={{ flex: 1, minWidth: 0 }}>
             <h2
               style={{
-                color: "#fff",
-                fontSize: "clamp(24px, 3.2vw, 30px)",
-                fontWeight: 700,
-                margin: "12px 0 8px",
-                letterSpacing: "-0.01em",
-                lineHeight: 1.12,
+                fontSize: "clamp(28px, 3.6vw, 38px)",
+                margin: "0 0 12px",
+                letterSpacing: "-0.02em",
+                lineHeight: 1.07,
               }}
             >
               {result.headline}
             </h2>
-            <p style={{ color: "rgba(255,255,255,0.76)", fontSize: 15, lineHeight: 1.55, margin: 0, maxWidth: 560 }}>
+            <p style={{ color: NAVY, fontSize: 16, lineHeight: 1.6, margin: 0, maxWidth: 560 }}>
               {result.summary}
             </p>
             <div
               style={{
-                color: "rgba(255,255,255,0.5)",
+                color: NAVY_75,
                 fontSize: 12.5,
-                marginTop: 14,
+                lineHeight: 1.4,
+                marginTop: 16,
                 fontFamily: "var(--font-mono)",
+                display: "flex",
+                flexWrap: "wrap",
+                columnGap: 20,
+                rowGap: 2,
               }}
             >
-              Audited {normUrl(result.url)} · {PAGES} pages crawled · {today()}
+              <span>Audited {normUrl(result.url)}</span>
+              <span>{PAGES} pages crawled</span>
+              <span>{today()}</span>
             </div>
           </div>
         </div>
-        <div
-          className="mh-mini"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(6, minmax(0,1fr))",
-            gap: 4,
-            marginTop: 26,
-            borderTop: "1px solid rgba(255,255,255,0.12)",
-            paddingTop: 6,
-          }}
-        >
+        <div className="mh-mini" style={{ marginTop: 36 }}>
           {result.categories.map((c) => (
             <div key={c.key} className="bk-mini">
               <div className="bk-mini__name">{c.name}</div>
-              <div className="bk-mini__score" data-rag={ragFromScore(c.score)}>{c.score}</div>
+              <div className="bk-mini__score">{c.score}</div>
+              <Status rag={ragFromScore(c.score)} />
             </div>
           ))}
         </div>
@@ -973,85 +841,63 @@ function MeterHeader({ result }: { result: AuditResult }) {
 
 function FindingItem({ f }: { f: Finding }) {
   const [open, setOpen] = useState(false);
-  const r = findingRag(f);
-  const dot = ragColor(r);
   return (
     <div className="bk-finding">
-      <div className="bk-finding__head">
-        <span className="bk-dot" style={{ background: dot, marginTop: 6 }} />
-        <div className="bk-finding__body">
-          <div className="bk-finding__top">
-            <span className="bk-finding__label">{f.label}</span>
-            {f.easyWin && <span className="bk-tag bk-tag--win">Quick win</span>}
-            {f.techHelp && <span className="bk-tag bk-tag--dev">Dev needed</span>}
-          </div>
-          <div className="bk-finding__detail">{f.detail}</div>
-          {f.fix && (
-            <div className="bk-fix">
-              <Icon name="bulb" size={16} stroke={1.8} />
-              <div>
-                <b style={{ fontWeight: 600 }}>Fix · </b>
-                {f.fix}
-              </div>
+      <div className="bk-finding__top">
+        <span className="bk-finding__label">{f.label}</span>
+        {f.easyWin && <span className="bk-tag bk-tag--win">Quick win</span>}
+        {f.techHelp && <span className="bk-tag bk-tag--dev">Dev needed</span>}
+        <span style={{ marginLeft: "auto" }}>
+          <Status rag={findingRag(f)} />
+        </span>
+      </div>
+      <div className="bk-finding__detail">{f.detail}</div>
+      {f.fix && (
+        <div className="bk-fix">
+          <b>Fix: </b>
+          {f.fix}
+        </div>
+      )}
+      {f.howTo && (
+        <>
+          <button
+            className="bk-howto-btn"
+            data-open={open ? "1" : "0"}
+            data-no-print
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            How to do this <Icon name="chevron-down" size={16} />
+          </button>
+          {open && (
+            <div className="bk-howto" data-no-print>
+              <ol>
+                {f.howTo.split(/\n+/).filter(Boolean).map((s, i) => (
+                  <li key={i}>{s.replace(/^\d+[\.\)]\s*/, "")}</li>
+                ))}
+              </ol>
             </div>
           )}
-          {f.howTo && (
-            <>
-              <button
-                className="bk-howto-btn"
-                data-open={open ? "1" : "0"}
-                data-no-print
-                onClick={() => setOpen((o) => !o)}
-              >
-                How to do this <Icon name="chevron-down" size={14} stroke={2.2} />
-              </button>
-              {open && (
-                <div className="bk-howto" data-no-print>
-                  <ol>
-                    {f.howTo.split(/\n+/).filter(Boolean).map((s, i) => (
-                      <li key={i}>{s.replace(/^\d+[\.\)]\s*/, "")}</li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 }
 
 function CategoryCardView({ cat }: { cat: CategoryReport }) {
-  const r = ragInfo(cat.score);
   return (
-    <div className="bk-card" style={{ padding: 26 }}>
-      <div className="bk-cat__head">
-        <div style={{ display: "flex", gap: 14 }}>
-          <div
-            style={{
-              width: 46,
-              height: 46,
-              borderRadius: 13,
-              background: "var(--birdie-mint-25)",
-              display: "grid",
-              placeItems: "center",
-              flex: "0 0 auto",
-            }}
-          >
-            <Icon name={iconForCategory(cat.name)} size={24} color={NAVY} stroke={1.75} />
-          </div>
-          <div>
-            <div className="bk-cat__name">{cat.name}</div>
-            <div className="bk-cat__blurb" style={{ maxWidth: "none" }}>{cat.blurb}</div>
-          </div>
+    <div className="bk-card bk-card--line" style={{ padding: "26px 28px 8px" }}>
+      <div className="bk-cat__head" style={{ paddingBottom: 18 }}>
+        <div>
+          <div className="bk-cat__name">{cat.name}</div>
+          <div className="bk-cat__blurb">{cat.blurb}</div>
         </div>
-        <div style={{ textAlign: "right", flex: "0 0 auto" }}>
-          <div className="bk-scorebadge" style={{ fontSize: 30, color: r.color }}>{cat.score}</div>
-          <StatusPill score={cat.score} />
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10, flex: "0 0 auto" }}>
+          <div className="bk-scorebadge" style={{ fontSize: 30 }}>{cat.score}</div>
+          <Status rag={ragFromScore(cat.score)} />
         </div>
       </div>
-      <div style={{ marginTop: 8 }}>
+      <div className="bk-ledger">
         {cat.findings.map((f) => (
           <FindingItem key={f.id} f={f} />
         ))}
@@ -1105,63 +951,55 @@ function NextStep({ result }: { result: AuditResult }) {
   const copy = NEXT_STEP_COPY[band];
   const order = RESOURCE_ORDER_BY_CATEGORY[weakest.key] || (["rates", "map", "webinar"] as ResourceKey[]);
   return (
-    <div style={{ background: NAVY, borderRadius: "var(--radius-lg)", padding: 32 }}>
-      <div className="bk-eyebrow bk-eyebrow--mint">Your next step</div>
+    <div className="bk-purple on-dark" style={{ padding: 32 }}>
+      <div className="bk-label-caps">Your next step</div>
       <h3
         style={{
           color: "#fff",
-          fontSize: 26,
-          fontWeight: 700,
-          margin: "10px 0 22px",
-          letterSpacing: "-0.01em",
+          fontSize: "clamp(26px, 3.4vw, 34px)",
+          lineHeight: 1.07,
+          margin: "16px 0 24px",
+          letterSpacing: "-0.02em",
         }}
       >
         Start with {weakest.name.toLowerCase()}
       </h3>
-      {/* Single mint feature card. Headline + intro adapt by score band;
-          resource order is reshuffled so the most relevant tool leads based
-          on the weakest audit category. */}
-      <div style={{ background: MINT, borderRadius: 14, padding: 28 }}>
-        <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 19, color: NAVY }}>
+      {/* One White card on the purple block. Headline + intro adapt by score
+          band; resource order is reshuffled so the most relevant tool leads
+          based on the weakest audit category. */}
+      <div className="bk-card" style={{ padding: 28, color: NAVY }}>
+        <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 20, lineHeight: 1.3, letterSpacing: "-0.01em", color: NAVY }}>
           {copy.heading}
         </div>
-        <p style={{ fontSize: 14, color: NAVY, opacity: 0.85, lineHeight: 1.55, margin: "8px 0 18px" }}>
+        <p style={{ fontSize: 15, color: NAVY, lineHeight: 1.6, margin: "8px 0 18px", maxWidth: "65ch" }}>
           {copy.intro}
         </p>
         <ul
+          className="bk-ledger"
           style={{
             listStyle: "none",
             padding: 0,
-            margin: "0 0 22px",
-            display: "grid",
-            gap: 10,
+            margin: "0 0 12px",
+            borderBottom: "2px solid var(--birdie-stone-200)",
           }}
         >
           {order.map((key) => {
             const { title, blurb } = RESOURCES[key];
             return (
-              <li key={key} style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
-                <span
-                  style={{
-                    width: 18, height: 18, borderRadius: 9, background: NAVY,
-                    display: "grid", placeItems: "center", flex: "0 0 auto", marginTop: 2,
-                  }}
-                >
-                  <Icon name="check" size={12} stroke={3} color={MINT} />
-                </span>
-                <div>
-                  <span style={{ fontWeight: 600, fontSize: 14, color: NAVY }}>{title}</span>
-                  <span style={{ fontSize: 13.5, color: NAVY, opacity: 0.75, marginLeft: 6 }}>{blurb}</span>
-                </div>
+              <li key={key} className="bk-resource">
+                <b>{title}</b>
+                <span style={{ marginLeft: 10 }}>{blurb}</span>
               </li>
             );
           })}
         </ul>
+        {/* A light-ground button: it sits on the White card, so it keeps its ring. */}
         <button
-          className="bk-btn bk-btn--navy"
+          className="bk-btn bk-btn--cta"
+          style={{ marginTop: 12 }}
           onClick={() => window.open("https://www.birdie.care/private-pay-hub", "_blank")}
         >
-          Visit the Private-Pay Hub <Icon name="arrow-right" size={16} stroke={2} />
+          Visit the Private-Pay Hub
         </button>
       </div>
     </div>
@@ -1189,9 +1027,9 @@ function topFixes(categories: CategoryReport[], n = 3): RankedFix[] {
 function FixFirst({ fixes }: { fixes: RankedFix[] }) {
   if (fixes.length === 0) return null;
   return (
-    <div className="bk-card" style={{ padding: 26 }}>
-      <div className="bk-cat__name">Fix these first</div>
-      <div className="bk-cat__blurb" style={{ maxWidth: "none" }}>
+    <div className="bk-panel" style={{ padding: 28 }}>
+      <h3 style={{ fontSize: "clamp(22px, 2.8vw, 26px)", lineHeight: 1.07, letterSpacing: "-0.02em" }}>Fix these first</h3>
+      <div className="bk-cat__blurb" style={{ marginTop: 8 }}>
         The {fixes.length === 1 ? "change" : `${fixes.length} changes`} most likely to win you more private enquiries.
       </div>
       <ol className="bk-fixfirst">
@@ -1206,7 +1044,7 @@ function FixFirst({ fixes }: { fixes: RankedFix[] }) {
               </div>
               <div className="bk-finding__detail">{finding.fix}</div>
               <a className="bk-fixfirst__link" href={`#cat-${cat.key}`} data-no-print>
-                See it in {cat.name.toLowerCase()} <Icon name="arrow-right" size={13} stroke={2} />
+                See it in {cat.name.toLowerCase()}
               </a>
             </div>
           </li>
@@ -1224,20 +1062,22 @@ function Report({ result: raw, onBack }: { result: AuditResult; onBack: () => vo
   );
   const fixes = useMemo(() => topFixes(result.categories), [result]);
   return (
-    <div className="bk audit-app stage-in" style={{ minHeight: "100vh", background: "var(--audit-bg)" }}>
+    <div className="bk audit-app stage-in" style={{ minHeight: "100vh", background: "#fff" }}>
       <div data-no-print>
         <Header
           right={
-            <button className="bk-btn bk-btn--ghost" style={{ color: "rgba(255,255,255,0.8)" }} onClick={onBack}>
-              ← Start over
+            <button className="bk-btn bk-btn--text" onClick={onBack}>
+              Start over
             </button>
           }
         />
       </div>
       <div className="print-only print-head">
-        <img src="/logo-birdie-navy.png" alt="Birdie" style={{ height: 18, display: "block" }} />
-        <span style={{ fontSize: 10, color: "var(--birdie-navy-75)", fontFamily: "var(--font-mono)" }}>
-          Website audit · {normUrl(result.url)} · {today()}
+        <img src="/birdie-logo-navy.svg" alt="Birdie" style={{ height: 24, width: "auto", display: "block" }} />
+        <span style={{ fontSize: 10, color: NAVY_75, fontFamily: "var(--font-mono)", display: "flex", gap: 14 }}>
+          <span>Website audit</span>
+          <span>{normUrl(result.url)}</span>
+          <span>{today()}</span>
         </span>
       </div>
       <MeterHeader result={result} />
@@ -1263,10 +1103,10 @@ function Report({ result: raw, onBack }: { result: AuditResult; onBack: () => vo
           <NextStep result={result} />
         </div>
         <div
-          className="bk-card"
+          className="bk-card bk-card--line"
           data-no-print
           style={{
-            padding: 22,
+            padding: "22px 28px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -1275,18 +1115,18 @@ function Report({ result: raw, onBack }: { result: AuditResult; onBack: () => vo
           }}
         >
           <div>
-            <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 16 }}>Save this report</div>
-            <div style={{ fontSize: 13, color: "var(--birdie-navy-75)", marginTop: 3 }}>
+            <div style={{ fontFamily: "var(--font-hero)", fontWeight: 600, fontSize: 19, lineHeight: 1.3, letterSpacing: "-0.01em" }}>Save this report</div>
+            <div style={{ fontSize: 14, lineHeight: 1.6, color: NAVY, marginTop: 2 }}>
               Download a PDF to keep, print or hand to your web person.
             </div>
           </div>
-          <button className="bk-btn bk-btn--navy" onClick={() => {
+          <button className="bk-btn bk-btn--second" onClick={() => {
             // Defer print so the browser paints the (re-styled) page before the
             // synchronous print dialog blocks. Without this, the dialog can fire
             // mid-render and leave the tab unresponsive on some browsers.
             requestAnimationFrame(() => setTimeout(() => window.print(), 0));
           }}>
-            <Icon name="download" size={16} stroke={2} /> Download as PDF
+            Download as PDF
           </button>
         </div>
       </div>

@@ -8,20 +8,17 @@ const config: Config = {
         navy: {
           DEFAULT: "#00264D",
           75: "#405E7A",
-          50: "#7F92A6",
-          25: "#BFC9D3",
         },
-        teal: "#54BDB8",
-        blue: "#1789FC",
-        mint: {
-          DEFAULT: "#A6FAE8",
-          75: "#BCFBED",
-          50: "#D2FCF3",
-          25: "#E9FEF9",
+        stone: {
+          100: "#F3F1ED",
+          200: "#E9E7E2",
         },
-        orange: "#F09600",
-        "audit-bg": "#F7F9FF",
-        "audit-fix": "#EEF5FF",
+        "flock-purple": "#78468C",
+        "flock-lilac": "#DED6F2",
+        sunflower: {
+          DEFAULT: "#FFC533",
+          edge: "#A87700",
+        },
       },
       fontFamily: {
         heading: ["Poppins", "system-ui", "sans-serif"],

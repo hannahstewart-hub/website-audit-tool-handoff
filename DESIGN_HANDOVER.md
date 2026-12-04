@@ -10,62 +10,72 @@ Live dev server: `http://localhost:3000`
 
 ## Brand & design system
 
+Restyled on 4 December 2026 to Birdie brand v10, following the website rules (section 10, Web). All values are CSS variables at the top of `app/globals.css`.
+
 ### Colours
 
 | Token | Hex | Usage |
 |---|---|---|
-| `navy` | `#00264D` | Primary text, hero background, score header background, footer |
-| `blue` | `#1789FC` | Interactive accent — focus rings, hover borders, checkbox tick, how-to expand boxes |
-| `mint` | `#A6FAE8` | Accent on dark backgrounds (hero tagline, nav link, CTA card background); "Quick win" badge fill; green RAG score colour |
-| `orange` | `#F09600` | Primary CTA buttons; amber RAG score colour |
-| `#EF4444` | — | Red RAG score colour (Tailwind red-500, not a named token) |
-| `#F7F9FF` | — | Report/results page background (barely-blue off-white) |
-| `#EEF5FF` | — | Fix recommendation box background (light blue tint) |
+| White | `#FFFFFF` | The page, cards, form fields |
+| Navy | `#00264D` | All text, selected answers, the footer (the page's one Navy block) |
+| Navy 75 | `#405E7A` | Helper text, captions and placeholders only |
+| Stone 100 | `#F3F1ED` | Blocks and panels: the form block, the lead gate, "Fix these first", fix notes |
+| Stone 200 | `#E9E7E2` | Ledger lines between rows, card edges on White, bar tracks |
+| Border | `#857F73` | The 1px edge on fields and unselected answers |
+| Rule | `#BAB2A2` | The hairline under the header |
+| Flock purple | `#78468C` | Score bar, loading ring, list numbers, keyboard focus, the "next step" block |
+| Flock lilac | `#DED6F2` | "Quick win" tag, focus outline on Navy and purple |
+| Sunflower | `#FFC533` | The main button only, with its edge `#A87700` |
+| Link | `#1164B8` | Text links on light grounds (`#88C3FD` on Navy) |
+| Status text | `#136E34`, `#885500`, `#BB2626` | On track, Needs work, Urgent, and form errors |
 
-Teal (`#54BDB8`) is defined in the config but unused — do not reintroduce it.
+Teal, blue, mint and orange are not used on the page. Do not reintroduce them.
 
 ### Typography
 
-| Role | Font | Weights |
+| Role | Font | Notes |
 |---|---|---|
-| Headings (`font-heading`) | Poppins | 600, 700 |
-| Body (`font-body`) | Inter | 400, 500, 600 |
+| Page headline (the one `h1`) | Poppins 700 | 40 to 64px, line height 0.98 |
+| Other headings | Poppins 600 | 1.07 at 26px and over, 1.3 below |
+| Body, labels, helper text | Inter 400, 500, 600 | Body line height 1.6 |
+| URL and date line | System monospace | Line height 1.4 |
 
-Both loaded from Google Fonts.
+Only Poppins 600 and 700 and Inter 400, 500 and 600 are loaded.
 
-### Border radius
+### Shape and detail
 
-| Token | Value |
-|---|---|
-| `rounded-xl` | 12px |
-| `rounded-2xl` | 16px |
+- Cards and panels: `4px 22px 22px 22px`. Fields and small panels: `4px 14px 14px 14px`. Answer chips and tags are fully round. Buttons are 10px.
+- No shadows. A card on a Stone block has no edge; a card on White has a 1px Stone 200 line.
+- Lists and questions sit on 2px Stone 200 ledger lines, on White only.
+- One Sunflower button per screen: 52px tall, Navy label, text only. A second action uses the outline button.
+- A status is a word in its status colour. No pill behind it and no dot in front.
+- Icons are the check and the chevron only.
+- Keyboard focus is a 2px Flock purple outline, 3px out. It is never removed.
+- Motion: 180ms for hover and press, 320ms for a screen entering, inside a reduced-motion guard.
 
-### Spacing / layout
+### Cal
 
-- Max content width: `max-w-5xl` (1024px) with `px-6` gutters
-- Lead gate form is narrower: `max-w-xl`
-- Cards use `shadow-sm` with `border border-navy/5` on white backgrounds
+Cal appears once, on the first screen: the approved felt cut-out "Perching, looking down" from the Cal library, mirrored so he looks into the form, perched on the form card's top edge. His perch line is 69.8% down the image (`.bk-perch`). Do not add him to any other screen, and use only renders from the approved Cal library.
 
 ---
 
 ## User flow
 
 ```
-1. HERO (navy background)
+1. HERO (White, form on a Stone block)
    URL input + 5-question checklist → "Run my audit"
 
-2. LOADING
-   Shimmer bar while audit API runs (~5–15s, crawls up to 10 pages)
+2. LOADING (White)
+   Progress ring and six-signal checklist while the audit API runs
 
-3. LEAD GATE (off-white background)
-   Overall score circle shown as teaser (colour = RAG status)
-   "Your report is ready" + 5-field form
-   Fields: First name*, Last name*, Work email*, Job title*, Agency name*
-   → POST /api/lead → HubSpot + local save → unlock
+3. LEAD GATE (Stone block)
+   Score meter as a teaser + form
+   Fields: First name*, Last name*, Work email*, Job title*, Agency name*, Number of clients*
+   → HubSpot Forms API → unlock
 
-4. REPORT (off-white background)
-   Full breakdown: score header + 6 category cards + CTA
-   PDF download available via window.print()
+4. REPORT (White)
+   Score header + "Fix these first" + 6 category cards + next step
+   PDF download via window.print()
 ```
 
 ---
@@ -73,50 +83,42 @@ Both loaded from Google Fonts.
 ## Screen-by-screen breakdown
 
 ### 1. Header (persistent)
-- Navy bar, Birdie logo (white SVG) left, tagline right
+- White bar, Navy Birdie lockup left, tagline right, Rule hairline below
+- "Start over" text button on the lead gate and report
 - Hidden on print
 
 ### 2. Hero
-- Navy full-bleed section
-- Mint "For UK homecare agency owners" eyebrow
-- H1: "Is your website **actually winning** private clients?" (`actually winning` in mint)
-- Cal mascot image (right, desktop only)
-- White card containing:
-  - URL text input + orange "Run my audit" button
-  - 5 checklist questions, each with label + help text and a Yes / No / Not sure control (`.bk-seg`). "Not sure" is the default and lets the crawl decide; only an explicit "No" is reported back as "You told us…"
-  - Shimmer loading bar
-  - Error message (red-50 bg)
+- White, left-aligned, 720px column
+- Capitals label "For UK homecare agency owners", then the `h1`, a Poppins 600 subheading and one line of body
+- Stone block below, holding a White card with:
+  - URL field
+  - 5 checklist questions on ledger lines, each with a Yes / No / Not sure control (`.bk-seg`). "Not sure" is the default and lets the crawl decide; only an explicit "No" is reported back as "You told us…"
+  - Sunflower "Run my audit" button
+- Cal perched on the card's top edge, right
 
-### 3. Lead gate
-- Centred layout, `max-w-xl`
-- Score circle (large, coloured by RAG: mint/orange/red) with score number
-- "Your report is ready" heading
-- Brief copy mentioning URL and "6 categories"
-- White card with form:
-  - First name + Last name (side by side, 2-col grid)
-  - Work email
-  - Job title
-  - Agency name
-  - Orange "Show me my results" CTA button
-  - "We won't spam you" micro-copy
-- "← Start over" ghost link below card
-- **TODO: Swap form fields for HubSpot embed** (marked in code)
+### 3. Loading
+- White, centred
+- Flock purple ring on a Stone 200 track, with the percentage in Navy
+- Six signals on ledger lines: a Navy check when done, a spinner while waiting
 
-### 4. Report
-Four sub-sections stacked:
+### 4. Lead gate
+- Stone block, two columns (one on a phone)
+- Left: "Your report is ready", then a White card with the score meter and the three things in the report
+- Right: White card with the form, consent tick box and Sunflower "Show me my results" button
 
-#### 4a. Score header (navy, `print-score-header`)
-- Large score circle (RAG colour)
+### 5. Report
+
+#### 5a. Score header (`.audit-head`)
+- Score meter on a Stone panel: one purple bar with the two thresholds (45 and 75) marked
 - Headline + summary paragraph
-- "Audited: [url] · N pages crawled"
-- 6 category mini-cards in a 2-col (mobile) / 3-col (tablet) / 6-col (desktop) grid
-  - Each card: category name (white/60) + score number in **RAG colour** (no dot)
+- "Audited [url]", pages crawled and the date, in monospace
+- 6 category scores on ledger lines: name, Navy score, status word. 3 columns on a phone
 
-#### 4b. Fix these first (white card, `.bk-fixfirst`)
+#### 5b. Fix these first (Stone panel, `.bk-fixfirst`)
 - The top 3 findings that carry a fix: red before amber, then the weakest category, then quick wins
-- Each links down to its category card (`#cat-<key>`)
+- Each is a White cell with a purple number, and links down to its category card (`#cat-<key>`)
 
-#### 4c. Category cards (white, `print-category-card`)
+#### 5c. Category cards (White, 1px Stone 200 line)
 Six cards, one per audit category, sorted weakest score first (the list below is the default order in `lib/audit.ts`):
 1. Private-pay readiness
 2. Services & specialisms
@@ -126,56 +128,49 @@ Six cards, one per audit category, sorted weakest score first (the list below is
 6. Mobile & speed
 
 Each card contains:
-- Category name (H3) + blurb + score badge (RAG colour)
-- List of findings, each with:
-  - RAG dot (3×3, coloured circle)
-  - Finding label (medium weight)
-  - Detail text (navy/70)
-  - Fix recommendation box (`bg-[#EEF5FF]`, shown for non-green findings)
-  - **"QUICK WIN"** tag — `rounded bg-mint/70 text-navy text-[10px] uppercase tracking-wider` — shown for easy non-developer fixes
-  - **"DEV NEEDED"** tag — `rounded border border-orange/40 text-orange text-[10px] uppercase tracking-wider` — shown when a fix needs a developer
-  - Collapsible **"How to do this"** section (blue-tinted box, toggled by text button) — hidden on print
+- Category name + blurb, with the score and its status word on the right
+- Findings on ledger lines, each with:
+  - Finding label, then its status word on the right
+  - "Quick win" tag (lilac) for easy non-developer fixes
+  - "Dev needed" tag (outline) when a fix needs a developer
+  - Detail text
+  - Fix note on a Stone panel, shown for non-green findings
+  - Collapsible "How to do this" steps, hidden on print
 
-#### 4d. Next step / CTA (navy, `print-category-card`)
-- Identifies the lowest-scoring non-green category
-- "Start with [category name]"
-- Two cards side by side:
-  - "Fix it yourself" — grey description
-  - "See how Birdie helps" — mint background, links to `https://www.birdie.care/private-pay-hub`
+#### 5d. Next step (the one Flock purple block)
+- "Start with [weakest category]"
+- A White card: heading and intro by score band, the three Private-Pay Hub resources on ledger lines, and a Sunflower button to `https://www.birdie.care/private-pay-hub`
 
-#### 4e. PDF download prompt (white card, screen only)
-- "Save this report" + "Download as PDF" navy button → `window.print()`
+#### 5e. PDF download prompt (White card, screen only)
+- "Save this report" + outline "Download as PDF" button → `window.print()`
 
-### 5. Footer (persistent)
-- Navy bar, Birdie logo + copyright left
+### 6. Footer (persistent)
+- Navy bar, white Birdie lockup + copyright left
 - Privacy + birdie.care links right
 - Hidden on print
 
 ---
 
-## RAG scoring system
+## Scoring
 
-| Status | Colour | Score range | Score value used |
+| Status | Word | Text colour | Score range |
 |---|---|---|---|
-| Green | Mint `#A6FAE8` on navy `#00264D` | ≥ 75 | 100 |
-| Amber | Orange `#F09600` on white | ≥ 45 | 55 |
-| Red | Red `#EF4444` on white | < 45 | 15 |
+| Green | On track | `#136E34` | ≥ 75 |
+| Amber | Needs work | `#885500` | ≥ 45 |
+| Red | Urgent | `#BB2626` | < 45 |
 
-Overall score = weighted average across 6 categories (equal weight).
+Scores are always Navy figures; the status word carries the colour. Overall score = weighted average across 6 categories (equal weight).
 
 ---
 
 ## PDF / print layout
 
 Print styles in `app/globals.css` (`@media print`). Key behaviours:
-- Page size: A4, margins 12mm top/sides, 18mm bottom
-- **Print-only header**: slim bar — Birdie navy logo left, "Website Audit Report · [url] · [date]" right, hairline rule below
-- **ScoreHeader**: compacted padding, score circle shrunk to 72px, shadow stripped, category grid forced to 3 columns
-- **Category cards**: shadow stripped, tighter padding, `break-inside: avoid`
-- Fix boxes keep the `#EEF5FF` blue tint
-- How-to expand sections hidden (`data-no-print`)
-- UI controls hidden (`data-no-print`)
-- **Print-only footer**: fixed at page bottom — "Birdie Website Audit · [url] · [date]" left, "birdie.care · birdie.care/private-pay-hub" right
+- Page size: A4, 14mm margins
+- Print-only header: Navy Birdie lockup left, "Website audit", the URL and the date right, Navy rule below
+- Header, footer, "Start over", "How to do this" and the PDF prompt are hidden (`data-no-print`)
+- Cards are compacted and never split across pages
+- Stone, purple and status colours are kept
 
 ---
 
@@ -183,10 +178,10 @@ Print styles in `app/globals.css` (`@media print`). Key behaviours:
 
 | File | Description |
 |---|---|
-| `public/birdie-logo-white.svg` | White Birdie logo — for navy backgrounds |
-| `public/birdie-logo-navy.svg` | Navy Birdie logo — for white/light backgrounds |
-| `public/cal.png` | Cal mascot, tilted right pose — used in hero |
-| `public/cal-flying.png` | Cal mascot, flying pose — available but currently unused |
+| `public/birdie-logo-navy.svg` | Navy Birdie lockup, for White and Stone |
+| `public/birdie-logo-white.svg` | White Birdie lockup, for the Navy footer |
+| `public/cal-felt-perching-looking-down.png` | Felt Cal, 560px copy of the approved cut-out, used on the hero |
+| `public/cal*.png` (the others), `public/logo-birdie-*.png` | Old flat Cal and PNG logos, no longer used |
 
 ---
 
@@ -208,4 +203,3 @@ Print styles in `app/globals.css` (`@media print`). Key behaviours:
 
 - **HubSpot form embed** — the lead gate currently uses a custom form. A HubSpot embed code is to be dropped in, replacing the `<form>` block. The marker is in `LeadGate` in `app/page.tsx`. The `/api/lead` endpoint (server-side HS submission) can be retired once the embed is live.
 - **Em-dashes** — removed from all visible copy; check any new copy additions.
-- **`teal` token** — still in `tailwind.config.ts` but unused; can be removed or repurposed.
